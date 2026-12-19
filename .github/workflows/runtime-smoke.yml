@@ -1,0 +1,53 @@
+name: Runtime smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-negative:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
+      N8N_USER_FOLDER: ${{ runner.temp }}/tagivio-n8n-test
+      N8N_CUSTOM_EXTENSIONS: ${{ github.workspace }}/dist
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci && npm run build
+      - name: Install official n8n runtime
+        run: npm install --prefix "$RUNNER_TEMP/n8n-runtime" --no-audit --no-fund --save-exact n8n@2.50.16
+      - name: Prepare disposable negative tests (no production secrets)
+        run: |
+          python3 - <<'PY'
+          import os,json
+          tmp=os.environ['RUNNER_TEMP']
+          credential=[{'id':'TagivioDummy0001','name':'Tagivio invalid credential','type':'tagivioApi','data':{'organizationId':'00000000-0000-0000-0000-000000000000','apiKey':'tgv1_'+'0'*64,'testResource':'assets'}}]
+          with open(f'{tmp}/tagivio-creds.json','w') as f: json.dump(credential,f)
+          for resource,operation,id in [('asset','list','TagivioSmoke0001'),('inventory','summary','TagivioSmoke0002')]:
+            flow={'id':id,'name':'Tagivio denial '+resource,'active':False,'settings':{'executionOrder':'v1'},'nodes':[{'id':'0','name':'Manual Trigger','type':'n8n-nodes-base.manualTrigger','typeVersion':1,'position':[0,0],'parameters':{}},{'id':'1','name':'Tagivio','type':'CUSTOM.tagivio','typeVersion':1,'position':[250,0],'parameters':{'resource':resource,'operation':operation,**({'limit':1} if resource=='asset' else {})},'credentials':{'tagivioApi':{'id':'TagivioDummy0001','name':'Tagivio invalid credential'}}}], 'connections':{'Manual Trigger':{'main':[[{'node':'Tagivio','type':'main','index':0}]]}}}
+            with open(f'{tmp}/{id}.json','w') as f: json.dump(flow,f)
+          PY
+      - name: Execute both operations against the real Tagivio API
+        shell: bash
+        run: |
+          set -euo pipefail
+          n8n="$RUNNER_TEMP/n8n-runtime/node_modules/.bin/n8n"
+          "$n8n" import:credentials --input="$RUNNER_TEMP/tagivio-creds.json"
+          for id in TagivioSmoke0001 TagivioSmoke0002; do
+            "$n8n" import:workflow --input="$RUNNER_TEMP/$id.json"
+            set +e
+            "$n8n" execute --id="$id" > "$RUNNER_TEMP/$id.log" 2>&1
+            status=$?
+            set -e
+            if [ "$status" -eq 0 ]; then echo 'Unexpected success with an invalid credential'; exit 1; fi
+            if grep -Eiq 'unrecognized node type|unknown node type|credentials.*not found|could not find credential' "$RUNNER_TEMP/$id.log"; then cat "$RUNNER_TEMP/$id.log"; exit 1; fi
+            if ! grep -Eiq '401|unauthorized|authorization failed' "$RUNNER_TEMP/$id.log"; then cat "$RUNNER_TEMP/$id.log"; exit 1; fi
+            echo "PASS $id: runtime reached API and invalid credential was denied"
+          done
