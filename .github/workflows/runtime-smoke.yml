@@ -12,14 +12,16 @@ jobs:
     env:
       N8N_DIAGNOSTICS_ENABLED: 'false'
       N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
-      N8N_USER_FOLDER: ${{ runner.temp }}/tagivio-n8n-test
-      N8N_CUSTOM_EXTENSIONS: ${{ github.workspace }}/dist
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Configure isolated test environment
+        run: |
+          echo "N8N_USER_FOLDER=$RUNNER_TEMP/tagivio-n8n-test" >> "$GITHUB_ENV"
+          echo "N8N_CUSTOM_EXTENSIONS=$GITHUB_WORKSPACE/dist" >> "$GITHUB_ENV"
       - run: npm ci && npm run build
       - name: Install official n8n runtime
         run: npm install --prefix "$RUNNER_TEMP/n8n-runtime" --no-audit --no-fund --save-exact n8n@2.50.16
