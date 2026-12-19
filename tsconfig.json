@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","module":"CommonJS","moduleResolution":"node","outDir":"dist","rootDir":".","strict":true,"skipLibCheck":true,"declaration":true,"esModuleInterop":true},"include":["credentials/**/*.ts","nodes/**/*.ts"]}

@@ -1,0 +1,52 @@
+{
+  "name": "n8n-nodes-tagivio",
+  "version": "0.1.0",
+  "description": "Tagivio read-only pilot community node",
+  "scripts": {
+    "build": "tsc && cp nodes/Tagivio/tagivio.svg dist/nodes/Tagivio/ && cp credentials/tagivio.svg dist/credentials/",
+    "prepack": "npm run build",
+    "lint": "n8n-node lint"
+  },
+  "keywords": [
+    "n8n-community-node-package"
+  ],
+  "author": {
+    "name": "Tagivio",
+    "email": "clientes@tagivio.com"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "@n8n/node-cli": "^1.6.5",
+    "n8n-workflow": "3.6.2",
+    "typescript": "5.9.3"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/TagivioApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Tagivio/Tagivio.node.js"
+    ],
+    "strict": true
+  },
+  "homepage": "https://tagivio.com/integraciones/n8n",
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Albertogon/n8n-nodes-tagivio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Albertogon/n8n-nodes-tagivio/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
