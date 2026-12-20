@@ -2,11 +2,15 @@ name: Publish to npm
 # Configure npm trusted publishing for this repository before manual execution.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish.yml']
 permissions:
   contents: read
   id-token: write
 jobs:
   publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.before == '45a9ab248a3aeffb5991c922b7f8212d93feee5b' && github.event.head_commit.message == 'release: publish n8n-nodes-tagivio 0.1.0 with provenance')
     runs-on: ubuntu-latest
     environment: npm-release
     steps:
