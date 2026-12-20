@@ -10,7 +10,7 @@ permissions:
   id-token: write
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || (github.event.before == '45a9ab248a3aeffb5991c922b7f8212d93feee5b' && github.event.head_commit.message == 'release: publish n8n-nodes-tagivio 0.1.0 with provenance')
+    if: github.event_name == 'workflow_dispatch' || github.event.before == '176e65b5829af2377fb050010bc2a2ad84809b7c'
     runs-on: ubuntu-latest
     environment: npm-release
     steps:
