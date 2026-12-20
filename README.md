@@ -1,25 +1,49 @@
 # Tagivio for n8n
-Development candidate (not yet verified or published).
 
-Tagivio provides digital asset identities for field service, maintenance, inventory, and after-sales support.
+Read asset identities and inventory campaign counts from a Tagivio organization. This community node is pending verification by n8n.
 
-## Connect
-In a Tagivio organization with external API access enabled, create a scoped API key. In n8n, create a Tagivio API credential, enter the organization UUID and the key. Choose an authorized resource to test the connection. Do not copy API keys into a workflow or share them.
+## Installation
+
+On a self-hosted n8n instance with community nodes enabled, open **Settings → Community nodes → Install**, enter `n8n-nodes-tagivio`, and follow the installation prompts. See the [n8n installation guide](https://docs.n8n.io/integrations/community-nodes/installation/).
+
+## Credentials
+
+You need a Tagivio organization with external API access enabled. Ask your organization administrator for the organization UUID and a scoped API key. For pilot access, contact [Tagivio support](mailto:clientes@tagivio.com).
+
+1. Create a **Tagivio API** credential in n8n.
+2. Enter the organization UUID in **Organization ID** and the key in **API Key**. Enter the key without the Bearer prefix.
+3. Set **Credential Test Resource** to a resource the key can read and save the credential.
+
+Keep the key in the n8n credential store. Revoke temporary keys after testing.
 
 ## Operations
-- Asset → List Page: returns asset identity records and a next cursor. Page size 1–100. To fetch the next page, set Cursor in Additional Options.
-- Inventory → Get Summary: returns counts of campaigns, open campaigns and closed campaigns.
 
-## Example
-Manual Trigger → Tagivio (Inventory / Get Summary) → an IF node that checks the open campaign count. Use a QA organization when testing, and revoke temporary credentials afterwards.
+| Resource | Operation | Required scope |
+| --- | --- | --- |
+| Asset | List Page | `assets.identity.read` |
+| Inventory | Get Summary | `inventory.summary.read` |
 
-## Local development
-Requires Node.js 24 and npm. Run npm ci, npm run lint, npm run build, npm pack. Installation and authenticated execution must be verified before an official release.
+### Read assets one page at a time
 
-Website: https://tagivio.com/integraciones/n8n
-Support: clientes@tagivio.com
+**List Page** returns one item containing a `data` array of asset IDs and names. **Page Size** defaults to 50 and accepts 1–100. Leave **Additional Options → Cursor** empty on the first request. For the next request, pass the previous response’s `next_cursor` UUID. Stop when the cursor is null or the page is empty. To process individual assets, use a **Split Out** node on `data`.
 
-No production credentials or internal backend source are included.
+### Check for open inventory campaigns
+
+Connect **Manual Trigger → Tagivio → If**. Select **Inventory → Get Summary**. In the If node, use the number expression `{{ $json.data.open }}` with **is greater than** and **0**. The true branch runs when the organization has an open campaign. The response also includes `data.campaigns` and `data.closed`.
+
+## Troubleshooting
+
+- **400** — Check page size and cursor format.
+- **401** — Check whether the key has expired or been revoked.
+- **403** — Check the organization, resource scope and API access with your administrator.
+- **429** — Wait 60 seconds before retrying.
+
+## Development
+
+Use Node.js 24 and npm. Run `npm ci`, `npm run lint`, `npm run build` and `npm pack --dry-run`. To test pagination and inventory output with a local fixture, install n8n separately and run `N8N_BIN=/path/to/n8n python3 tests/runtime.py`. The fixture uses an isolated n8n profile and a temporary copy of the compiled node. Tested with n8n 2.50.16.
+
+[Tagivio integration](https://tagivio.com/integraciones/n8n) · [Report an issue](https://github.com/Albertogon/n8n-nodes-tagivio/issues)
 
 ## License
-MIT; applies to the connector source, not Tagivio backend or brand assets.
+
+The MIT license covers the connector source. Tagivio retains the rights to its backend and brand assets.
